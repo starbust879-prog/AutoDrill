@@ -1,4 +1,4 @@
-local Plrs,TS,SS,RS,VIM,Lighting=game:GetService("Players"),game:GetService("TweenService"),game:GetService("SoundService"),game:GetService("RunService"),game:GetService("VirtualInputManager"),game:GetService("Lighting")
+local Plrs,TS,SS,RS,VIM,Lighting,Cam=game:GetService("Players"),game:GetService("TweenService"),game:GetService("SoundService"),game:GetService("RunService"),game:GetService("VirtualInputManager"),game:GetService("Lighting"),workspace.CurrentCamera
 local plr=Plrs.LocalPlayer
 local themes={
 	Red={c1=Color3.fromRGB(255,110,110),c2=Color3.fromRGB(235,20,35),c3=Color3.fromRGB(110,10,20),acc=Color3.fromRGB(255,75,75)},
@@ -39,15 +39,17 @@ local cfg={Keys={Enum.KeyCode.A,Enum.KeyCode.S,Enum.KeyCode.W,Enum.KeyCode.D},Hi
 local seen,busy,on,loop,pages,tabs,cards,activeTab={},{},false,nil,{},{},{},"Home"
 local function tx(p,s,pos,t,c,f,sz,xa,isAcc) local l=Instance.new("TextLabel",p);l.Size=s;l.Position=pos;l.BackgroundTransparency=1;l.Text=t;l.TextColor3=c;l.Font=f;l.TextSize=sz;l.TextXAlignment=xa or 0;if isAcc then table.insert(accTexts,l) end;return l end
 local function bt(p,s,pos,bg,t,c,f,sz,r) local b=Instance.new("TextButton",p);b.Size=s;b.Position=pos;b.BackgroundColor3=bg;b.Text=t;b.TextColor3=c;b.Font=f;b.TextSize=sz;st(b,r or 6);return b end
-
 local miniBtn=Instance.new("ImageButton",gui);miniBtn.Size=UDim2.new(0,50,0,50);miniBtn.Position=UDim2.new(0,18,0.5,-25);miniBtn.BackgroundColor3=Color3.fromRGB(18,15,18);miniBtn.Image=logoTex;miniBtn.ScaleType=Enum.ScaleType.Crop;miniBtn.Active=true;miniBtn.Draggable=true;miniBtn.Visible=false
 applyRGB(st(miniBtn,12,Color3.new(1,1,1),2.2))
 
 local borderFrame=Instance.new("Frame",gui);borderFrame.Size=UDim2.new(0,460,0,285);borderFrame.Position=UDim2.new(0.5,-230,0.5,-142);borderFrame.BackgroundColor3=Color3.fromRGB(16,14,17);borderFrame.Active=true;borderFrame.Draggable=true;borderFrame.ClipsDescendants=true
 local mainStroke=st(borderFrame,12,Color3.new(1,1,1),2.2);mainStroke.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;applyRGB(mainStroke)
 
-local side=Instance.new("Frame",borderFrame);side.Size=UDim2.new(0,134,1,0);side.BackgroundColor3=Color3.fromRGB(22,18,22);side.BorderSizePixel=0;st(side,12)
-local sideFix=Instance.new("Frame",side);sideFix.Size=UDim2.new(0,16,1,0);sideFix.Position=UDim2.new(1,-16,0,0);sideFix.BackgroundColor3=Color3.fromRGB(22,18,22);sideFix.BorderSizePixel=0;sideFix.ZIndex=0
+local bgImg=Instance.new("ImageLabel",borderFrame);bgImg.Size=UDim2.new(1,0,1,0);bgImg.BackgroundTransparency=1;bgImg.Image="rbxassetid://138554956434622";bgImg.ImageTransparency=0.78;bgImg.ScaleType=Enum.ScaleType.Crop;bgImg.ZIndex=0
+pcall(function() local d=game:GetObjects(bgImg.Image)[1];if d and d:IsA("Decal") then bgImg.Image=d.Texture end end)
+
+local side=Instance.new("Frame",borderFrame);side.Size=UDim2.new(0,134,1,0);side.BackgroundColor3=Color3.fromRGB(22,18,22);side.BackgroundTransparency=0.25;side.BorderSizePixel=0;st(side,12)
+local sideFix=Instance.new("Frame",side);sideFix.Size=UDim2.new(0,16,1,0);sideFix.Position=UDim2.new(1,-16,0,0);sideFix.BackgroundColor3=Color3.fromRGB(22,18,22);sideFix.BackgroundTransparency=0.25;sideFix.BorderSizePixel=0;sideFix.ZIndex=0
 
 tx(side,UDim2.new(1,-12,0,22),UDim2.new(0,10,0,8),"AUTODRILL",curTheme.acc,Enum.Font.GothamBlack,15,0,true)
 tx(side,UDim2.new(1,-12,0,14),UDim2.new(0,10,0,28),"Titan DrillMan • V1",Color3.fromRGB(160,150,155),Enum.Font.GothamSemibold,10.5)
@@ -58,32 +60,41 @@ local pTitle=tx(top,UDim2.new(0,130,1,0),UDim2.new(0,12,0,0),"HOME",Color3.new(1
 local pill=tx(top,UDim2.new(0,58,0,20),UDim2.new(1,-124,0.5,-10),"• Idle",Color3.fromRGB(170,170,170),Enum.Font.GothamBold,10,2);pill.BackgroundTransparency=0;pill.BackgroundColor3=Color3.fromRGB(35,28,32);st(pill,10)
 local minB=bt(top,UDim2.new(0,24,0,24),UDim2.new(1,-58,0.5,-12),Color3.fromRGB(35,25,28),"-",Color3.new(1,1,1),Enum.Font.GothamBold,14)
 local clsB=bt(top,UDim2.new(0,24,0,24),UDim2.new(1,-30,0.5,-12),Color3.fromRGB(170,30,40),"X",Color3.new(1,1,1),Enum.Font.GothamBold,12)
-
 local function tab(nm,ord)
 	local b=bt(side,UDim2.new(1,-16,0,26),UDim2.new(0,8,0,48+ord*29),Color3.fromRGB(38,16,20),"  "..nm,Color3.fromRGB(160,150,155),Enum.Font.GothamBold,11.5,6);b.BackgroundTransparency=1;b.TextXAlignment=0
 	local p=Instance.new("ScrollingFrame",borderFrame);p.Size=UDim2.new(1,-142,1,-44);p.Position=UDim2.new(0,138,0,40);p.BackgroundTransparency=1;p.ScrollBarThickness=2;p.Visible=false;p.AutomaticCanvasSize=2;p.CanvasSize=UDim2.new(0,0,0,0);Instance.new("UIListLayout",p).Padding=UDim.new(0,7)
+	local pad=Instance.new("UIPadding",p);pad.PaddingLeft=UDim.new(0,4);pad.PaddingRight=UDim.new(0,6);pad.PaddingTop=UDim.new(0,4);pad.PaddingBottom=UDim.new(0,4)
 	b.MouseButton1Click:Connect(function() activeTab=nm;for k,pg in pairs(pages) do pg.Visible=false;tabs[k].BackgroundTransparency=1;tabs[k].TextColor3=Color3.fromRGB(160,150,155) end;p.Visible=true;b.BackgroundTransparency=0;b.TextColor3=curTheme.acc;pTitle.Text=string.upper(nm) end)
 	pages[nm]=p;tabs[nm]=b;return p
 end
 
 local pHome,pPlay,pPerf,pEsp,pScr,pRgb=tab("Home",0),tab("AutoPlay",1),tab("Performance",2),tab("ESP",3),tab("Scripts",4),tab("RGB / Theme",5)
 local function addSw(p,txt,key,cb)
-	local r=Instance.new("Frame",p);r.Size=UDim2.new(1,-6,0,36);r.BackgroundColor3=Color3.fromRGB(25,20,24);st(r,8,Color3.fromRGB(55,22,28),1);table.insert(cards,{row=r,nm=key})
+	local r=Instance.new("Frame",p);r.Size=UDim2.new(1,0,0,36);r.BackgroundColor3=Color3.fromRGB(25,20,24);st(r,8,Color3.fromRGB(55,22,28),1);table.insert(cards,{row=r,nm=key})
 	tx(r,UDim2.new(1,-60,1,0),UDim2.new(0,10,0,0),txt,Color3.fromRGB(235,235,235),Enum.Font.GothamSemibold,11.5)
 	local sw=bt(r,UDim2.new(0,40,0,20),UDim2.new(1,-48,0.5,-10),Color3.fromRGB(45,38,42),"",Color3.new(1,1,1),Enum.Font.Gotham,10,10)
 	local kb=Instance.new("Frame",sw);kb.Size=UDim2.new(0,14,0,14);kb.Position=UDim2.new(0,3,0.5,-7);kb.BackgroundColor3=Color3.new(1,1,1);st(kb,7)
 	local s=false;sw.MouseButton1Click:Connect(function() s=not s;TS:Create(sw,TweenInfo.new(0.18),{BackgroundColor3=s and curTheme.c2 or Color3.fromRGB(45,38,42)}):Play();TS:Create(kb,TweenInfo.new(0.18),{Position=s and UDim2.new(1,-17,0.5,-7) or UDim2.new(0,3,0.5,-7)}):Play();cb(s) end)
 end
 local function addBtn(p,txt,bTxt,key,cb)
-	local r=Instance.new("Frame",p);r.Size=UDim2.new(1,-6,0,36);r.BackgroundColor3=Color3.fromRGB(25,20,24);st(r,8,Color3.fromRGB(55,22,28),1);table.insert(cards,{row=r,nm=key})
+	local r=Instance.new("Frame",p);r.Size=UDim2.new(1,0,0,36);r.BackgroundColor3=Color3.fromRGB(25,20,24);st(r,8,Color3.fromRGB(55,22,28),1);table.insert(cards,{row=r,nm=key})
 	tx(r,UDim2.new(1,-85,1,0),UDim2.new(0,10,0,0),txt,Color3.fromRGB(235,235,235),Enum.Font.GothamSemibold,11.5)
-	local b=bt(r,UDim2.new(0,68,0,24),UDim2.new(1,-76,0.5,-12),Color3.fromRGB(45,25,28),bTxt,Color3.new(1,1,1),Enum.Font.GothamBold,11,6);b.MouseButton1Click:Connect(cb)
+	local b=bt(r,UDim2.new(0,68,0,24),UDim2.new(1,-76,0.5,-12),Color3.fromRGB(45,25,28),bTxt,Color3.new(1,1,1),Enum.Font.GothamBold,11,6);b.MouseButton1Click:Connect(function() cb(b) end)
 end
 
-local wc=Instance.new("Frame",pHome);wc.Size=UDim2.new(1,-6,0,118);wc.BackgroundColor3=Color3.fromRGB(28,18,22);applyRGB(st(wc,9,Color3.new(1,1,1),1.4))
+local wc=Instance.new("Frame",pHome);wc.Size=UDim2.new(1,0,0,118);wc.BackgroundColor3=Color3.fromRGB(28,18,22);applyRGB(st(wc,9,Color3.new(1,1,1),1.4))
 tx(wc,UDim2.new(1,-16,0,22),UDim2.new(0,10,0,8),"Welcome, "..plr.DisplayName.."!",curTheme.acc,Enum.Font.GothamBold,14,0,true)
 local wd=tx(wc,UDim2.new(1,-20,0,78),UDim2.new(0,10,0,32),"AutoDrill V1 - New Autoplayer for Basically FNF Remix ⚙️\n• Features 100% Accuracy + Track Spam Support\n• Includes Custom Accuracy setting for stealth\n• Added Performance Tab (in testing)",Color3.fromRGB(210,205,210),Enum.Font.Gotham,11);wd.TextYAlignment=0;wd.TextWrapped=true
-local fCard=Instance.new("Frame",pPerf);fCard.Size=UDim2.new(1,-6,0,52);fCard.BackgroundColor3=Color3.fromRGB(25,20,24);st(fCard,8,Color3.fromRGB(55,22,28),1);table.insert(cards,{row=fCard,nm="fps tester monitor"})
+
+local socRow=Instance.new("Frame",pHome);socRow.Size=UDim2.new(1,0,0,34);socRow.BackgroundTransparency=1
+local ytBtn=bt(socRow,UDim2.new(0.5,-4,1,0),UDim2.new(0,0,0,0),Color3.fromRGB(190,25,35),"▶ YouTube",Color3.new(1,1,1),Enum.Font.GothamBold,11.5,8)
+st(ytBtn,8,Color3.fromRGB(255,95,95),1.2)
+ytBtn.MouseButton1Click:Connect(function() pcall(function() setclipboard("https://youtube.com") end);ytBtn.Text="Link Copied!";task.wait(2);ytBtn.Text="▶ YouTube" end)
+
+local ttBtn=bt(socRow,UDim2.new(0.5,-4,1,0),UDim2.new(0.5,4,0,0),Color3.fromRGB(26,22,28),"♪ TikTok",Color3.new(1,1,1),Enum.Font.GothamBold,11.5,8)
+st(ttBtn,8,Color3.fromRGB(90,235,230),1.2)
+ttBtn.MouseButton1Click:Connect(function() pcall(function() setclipboard("https://tiktok.com") end);ttBtn.Text="Link Copied!";task.wait(2);ttBtn.Text="♪ TikTok" end)
+local fCard=Instance.new("Frame",pPerf);fCard.Size=UDim2.new(1,0,0,52);fCard.BackgroundColor3=Color3.fromRGB(25,20,24);st(fCard,8,Color3.fromRGB(55,22,28),1);table.insert(cards,{row=fCard,nm="fps tester monitor"})
 tx(fCard,UDim2.new(1,-20,0,18),UDim2.new(0,10,0,5),"FPS Tester (Real-Time)",Color3.fromRGB(180,170,175),Enum.Font.GothamBold,11)
 local fpsLbl=tx(fCard,UDim2.new(1,-20,0,24),UDim2.new(0,10,0,23),"Calculating FPS...",Color3.fromRGB(80,255,120),Enum.Font.GothamBlack,14)
 
@@ -112,35 +123,23 @@ local hiddenParts={}
 addSw(pPerf,"Ultra Potato Mode (Max FPS)","ultra potato mode max fps",function(pot)
 	pcall(function()
 		if pot then
-			settings().Rendering.QualityLevel=Enum.QualityLevel.Level01
-			Lighting.GlobalShadows=false;Lighting.Brightness=1;Lighting.EnvironmentDiffuseScale=0;Lighting.EnvironmentSpecularScale=0
+			settings().Rendering.QualityLevel=Enum.QualityLevel.Level01;Lighting.GlobalShadows=false;Lighting.Brightness=1;Lighting.EnvironmentDiffuseScale=0;Lighting.EnvironmentSpecularScale=0
 			for _,v in pairs(workspace:GetDescendants()) do
 				if v:IsA("PointLight") or v:IsA("SpotLight") or v:IsA("SurfaceLight") or v:IsA("SurfaceGui") then v.Enabled=false
-				elseif v:IsA("Accessory") then
-					local h=v:FindFirstChild("Handle")
-					if h and h:IsA("BasePart") and not v:IsDescendantOf(plr.Character or workspace) then hiddenParts[h]=h.Transparency;h.Transparency=1 end
-				elseif v:IsA("BasePart") then
-					v.CastShadow=false;v.Material=Enum.Material.SmoothPlastic
-				end
+				elseif v:IsA("Accessory") then local h=v:FindFirstChild("Handle");if h and h:IsA("BasePart") and not v:IsDescendantOf(plr.Character or workspace) then hiddenParts[h]=h.Transparency;h.Transparency=1 end
+				elseif v:IsA("BasePart") then v.CastShadow=false;v.Material=Enum.Material.SmoothPlastic end
 			end
-			for _,other in pairs(Plrs:GetPlayers()) do
-				if other~=plr and other.Character then
-					for _,part in pairs(other.Character:GetDescendants()) do
-						if part:IsA("BasePart") or part:IsA("Decal") then hiddenParts[part]=part.Transparency;part.Transparency=1 end
-					end
-				end
-			end
+			for _,other in pairs(Plrs:GetPlayers()) do if other~=plr and other.Character then for _,part in pairs(other.Character:GetDescendants()) do if part:IsA("BasePart") or part:IsA("Decal") then hiddenParts[part]=part.Transparency;part.Transparency=1 end end end end
 		else
-			for _,v in pairs(workspace:GetDescendants()) do
-				if v:IsA("PointLight") or v:IsA("SpotLight") or v:IsA("SurfaceLight") or v:IsA("SurfaceGui") then v.Enabled=true end
-			end
+			for _,v in pairs(workspace:GetDescendants()) do if v:IsA("PointLight") or v:IsA("SpotLight") or v:IsA("SurfaceLight") or v:IsA("SurfaceGui") then v.Enabled=true end end
 			for part,tr in pairs(hiddenParts) do if part and part.Parent then part.Transparency=tr end end;hiddenParts={}
 		end
 	end)
 end)
 
-local espOn,espNames,espObjs,espLabels=false,false,{},{}
+local espOn,espNames,espLines,espObjs,espLabels,espDrawings=false,false,false,{},{},{}
 local function clearESP() for _,o in pairs(espObjs) do if o and o.Parent then o:Destroy() end end;espObjs={};espLabels={} end
+local function clearLines() for _,ln in pairs(espDrawings) do pcall(function() ln:Remove() end) end;espDrawings={} end
 local function buildESP()
 	clearESP();if not espOn then return end
 	for _,p in pairs(Plrs:GetPlayers()) do
@@ -155,17 +154,24 @@ local function buildESP()
 end
 addSw(pEsp,"Player Highlight ESP","player highlight esp",function(s) espOn=s;buildESP() end)
 addSw(pEsp,"Show Name & Distance","show player names distance esp",function(s) espNames=s;buildESP() end)
-Plrs.PlayerAdded:Connect(function(p) p.CharacterAdded:Connect(function() task.wait(0.5);buildESP() end) end)
+addSw(pEsp,"ESP Line (Tracers)","esp line tracers",function(s)
+	espLines=s
+	if not s then clearLines() else pcall(function() for _,p in pairs(Plrs:GetPlayers()) do if p~=plr then local ln=Drawing.new("Line");ln.Thickness=1.5;ln.Transparency=0.85;ln.Color=curTheme.acc;espDrawings[p]=ln end end end) end
+end)
+Plrs.PlayerAdded:Connect(function(p)
+	p.CharacterAdded:Connect(function() task.wait(0.5);buildESP() end)
+	if espLines then pcall(function() local ln=Drawing.new("Line");ln.Thickness=1.5;ln.Transparency=0.85;ln.Color=curTheme.acc;espDrawings[p]=ln end) end
+end)
+Plrs.PlayerRemoving:Connect(function(p) if espDrawings[p] then pcall(function() espDrawings[p]:Remove() end);espDrawings[p]=nil end end)
 
-addBtn(pScr,"Infinite Yield FE","Execute","infinite yield admin",function() pcall(function() loadstring(game:HttpGet("https://githubusercontent.com"))() end) end)
-addBtn(pScr,"FE Emotes Hub","Execute","fe emotes animations",function() pcall(function() loadstring(game:HttpGet("https://githubusercontent.com"))() end) end)
-addBtn(pScr,"Orbit FNF Hub","Execute","orbit fnf script",function() pcall(function() loadstring(game:HttpGet("https://githubusercontent.com"))() end) end)
-
+addBtn(pScr,"Infinite Yield V6","Execute","infinite yield v6 admin",function() pcall(function() loadstring(game:HttpGet("https://scriptblox.com"))() end) end)
+addBtn(pScr,"7yd7 Emotes + Animations FE","Execute","7yd7 emotes animations fe",function() pcall(function() loadstring(game:HttpGet("https://scriptblox.com"))() end) end)
+addBtn(pScr,"Orbit Lite - Basically FNF Remix","Execute","orbit lite basically fnf remix",function() pcall(function() loadstring(game:HttpGet("https://scriptblox.com"))() end) end)
 local function applyThemeObj(th)
-	curTheme=th;for _,g in pairs(grads) do if g and g.Parent then g.Color=makeSeq(th) end end;for _,l in pairs(accTexts) do if l and l.Parent then l.TextColor3=th.acc end end;if tabs[activeTab] then tabs[activeTab].TextColor3=th.acc end;if espOn then buildESP() end
+	curTheme=th;for _,g in pairs(grads) do if g and g.Parent then g.Color=makeSeq(th) end end;for _,l in pairs(accTexts) do if l and l.Parent then l.TextColor3=th.acc end end;if tabs[activeTab] then tabs[activeTab].TextColor3=th.acc end;if espOn then buildESP() end;for _,ln in pairs(espDrawings) do pcall(function() ln.Color=th.acc end) end
 end
 
-local cpBox=Instance.new("Frame",pRgb);cpBox.Size=UDim2.new(1,-6,0,112);cpBox.BackgroundColor3=Color3.fromRGB(25,20,24);st(cpBox,8,Color3.fromRGB(55,22,28),1);table.insert(cards,{row=cpBox,nm="custom color picker rgb wheel"})
+local cpBox=Instance.new("Frame",pRgb);cpBox.Size=UDim2.new(1,0,0,112);cpBox.BackgroundColor3=Color3.fromRGB(25,20,24);st(cpBox,8,Color3.fromRGB(55,22,28),1);table.insert(cards,{row=cpBox,nm="custom color picker rgb wheel"})
 tx(cpBox,UDim2.new(1,-16,0,20),UDim2.new(0,10,0,4),"Custom Color Picker (Drag Dot)",Color3.fromRGB(220,215,220),Enum.Font.GothamBold,11)
 local pad=Instance.new("TextButton",cpBox);pad.Size=UDim2.new(1,-20,0,76);pad.Position=UDim2.new(0,10,0,26);pad.BackgroundColor3=Color3.new(1,1,1);pad.Text="";pad.AutoButtonColor=false;pad.ClipsDescendants=true;st(pad,7)
 local hueG=Instance.new("UIGradient",pad)
@@ -190,7 +196,7 @@ game:GetService("UserInputService").InputEnded:Connect(function(inp) if inp.User
 
 for name,th in pairs(themes) do addBtn(pRgb,"Preset: "..name,"Apply","rgb theme color "..string.lower(name),function() applyThemeObj(th) end) end
 
-local dRow=Instance.new("Frame",pPlay);dRow.Size=UDim2.new(1,-6,0,36);dRow.BackgroundColor3=Color3.fromRGB(25,20,24);st(dRow,8,Color3.fromRGB(55,22,28),1);table.insert(cards,{row=dRow,nm="precision delay tap accuracy"})
+local dRow=Instance.new("Frame",pPlay);dRow.Size=UDim2.new(1,0,0,36);dRow.BackgroundColor3=Color3.fromRGB(25,20,24);st(dRow,8,Color3.fromRGB(55,22,28),1);table.insert(cards,{row=dRow,nm="precision delay tap accuracy"})
 tx(dRow,UDim2.new(1,-105,1,0),UDim2.new(0,10,0,0),"Precision / Delay",Color3.fromRGB(235,235,235),Enum.Font.GothamSemibold,11.5)
 local mB=bt(dRow,UDim2.new(0,24,0,24),UDim2.new(1,-96,0.5,-12),Color3.fromRGB(45,25,28),"-",Color3.fromRGB(255,90,90),Enum.Font.GothamBold,14)
 local vL=tx(dRow,UDim2.new(0,42,0,24),UDim2.new(1,-70,0.5,-12),"0.05s",Color3.new(1,1,1),Enum.Font.GothamBold,11,2)
@@ -207,6 +213,17 @@ end)
 local frames,lastT=0,tick()
 local mainLoop=RS.RenderStepped:Connect(function(dt)
 	for _,g in pairs(grads) do if g and g.Parent then g.Rotation=(g.Rotation+115*dt)%360 end end
+	if espLines then
+		local vp=Cam.ViewportSize
+		for p,ln in pairs(espDrawings) do
+			pcall(function()
+				if p and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+					local pos,vis=Cam:WorldToViewportPoint(p.Character.HumanoidRootPart.Position)
+					if vis then ln.From=Vector2.new(vp.X/2,vp.Y);ln.To=Vector2.new(pos.X,pos.Y);ln.Visible=true else ln.Visible=false end
+				else ln.Visible=false end
+			end)
+		end
+	end
 	frames=frames+1
 	if tick()-lastT>=1 then
 		local fps=frames;frames=0;lastT=tick()
@@ -225,4 +242,4 @@ sBox:GetPropertyChangedSignal("Text"):Connect(function() local q=string.lower(sB
 pages["Home"].Visible=true;tabs["Home"].BackgroundTransparency=0;tabs["Home"].TextColor3=curTheme.acc;pTitle.Text="HOME"
 minB.MouseButton1Click:Connect(function() borderFrame.Visible=false;miniBtn.Visible=true end)
 miniBtn.MouseButton1Click:Connect(function() miniBtn.Visible=false;borderFrame.Visible=true end)
-clsB.MouseButton1Click:Connect(function() on=false;clearESP();if loop then loop:Disconnect() end;mainLoop:Disconnect();gui:Destroy() end)
+clsB.MouseButton1Click:Connect(function() on=false;clearESP();clearLines();if loop then loop:Disconnect() end;mainLoop:Disconnect();gui:Destroy() end)
