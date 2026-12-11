@@ -35,16 +35,29 @@ local rgbLoop=RS.RenderStepped:Connect(function(dt) spGrad.Rotation=(spGrad.Rota
 TS:Create(bar,TweenInfo.new(3.8,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Size=UDim2.new(1,0,1,0)}):Play();task.wait(3.9)
 TS:Create(snd,TweenInfo.new(0.5),{Volume=0}):Play();sp:TweenSizeAndPosition(UDim2.new(0,0,0,0),UDim2.new(0.5,0,0.5,0),"In","Quad",0.5,true);task.wait(0.55)
 rgbLoop:Disconnect();grads={};sp:Destroy();snd:Destroy()
+
 local cfg={Keys={Enum.KeyCode.A,Enum.KeyCode.S,Enum.KeyCode.W,Enum.KeyCode.D},Hit=22,Tap=0.05}
-local seen,busy,on,loop,pages,tabs,cards,activeTab={},{},false,nil,{},{},{},"Home"
+local seen,oppSeen,busy,on,loop,pages,tabs,cards,activeTab={},{},{},false,nil,{},{},{},"Home"
+local oppNotesCount=0
+
 local function tx(p,s,pos,t,c,f,sz,xa,isAcc) local l=Instance.new("TextLabel",p);l.Size=s;l.Position=pos;l.BackgroundTransparency=1;l.Text=t;l.TextColor3=c;l.Font=f;l.TextSize=sz;l.TextXAlignment=xa or 0;if isAcc then table.insert(accTexts,l) end;return l end
 local function bt(p,s,pos,bg,t,c,f,sz,r) local b=Instance.new("TextButton",p);b.Size=s;b.Position=pos;b.BackgroundColor3=bg;b.Text=t;b.TextColor3=c;b.Font=f;b.TextSize=sz;st(b,r or 6);return b end
+
 local miniBtn=Instance.new("ImageButton",gui);miniBtn.Size=UDim2.new(0,50,0,50);miniBtn.Position=UDim2.new(0,18,0.5,-25);miniBtn.BackgroundColor3=Color3.fromRGB(18,15,18);miniBtn.Image=logoTex;miniBtn.ScaleType=Enum.ScaleType.Crop;miniBtn.Active=true;miniBtn.Draggable=true;miniBtn.Visible=false
 applyRGB(st(miniBtn,12,Color3.new(1,1,1),2.2))
 
+local floatFps=Instance.new("Frame",gui);floatFps.Size=UDim2.new(0,115,0,34);floatFps.Position=UDim2.new(0,18,0,18);floatFps.BackgroundColor3=Color3.fromRGB(18,15,18);floatFps.Active=true;floatFps.Draggable=true;floatFps.Visible=false
+applyRGB(st(floatFps,9,Color3.new(1,1,1),1.8))
+local floatFpsLbl=tx(floatFps,UDim2.new(1,0,1,0),UDim2.new(0,0,0,0),"FPS: --",Color3.fromRGB(80,255,120),Enum.Font.GothamBlack,12,2)
+
+local floatOpp=Instance.new("Frame",gui);floatOpp.Size=UDim2.new(0,155,0,34);floatOpp.Position=UDim2.new(0,142,0,18);floatOpp.BackgroundColor3=Color3.fromRGB(18,15,18);floatOpp.Active=true;floatOpp.Draggable=true;floatOpp.Visible=false
+applyRGB(st(floatOpp,9,Color3.new(1,1,1),1.8))
+local floatOppLbl=tx(floatOpp,UDim2.new(1,-28,1,0),UDim2.new(0,8,0,0),"Opp Notes: 0",Color3.new(1,1,1),Enum.Font.GothamBold,11.5,0)
+local rstOppBtn=bt(floatOpp,UDim2.new(0,22,0,22),UDim2.new(1,-26,0.5,-11),Color3.fromRGB(45,25,28),"↺",curTheme.acc,Enum.Font.GothamBold,12,6)
+rstOppBtn.MouseButton1Click:Connect(function() oppNotesCount=0;oppSeen={};floatOppLbl.Text="Opp Notes: 0" end)
+
 local borderFrame=Instance.new("Frame",gui);borderFrame.Size=UDim2.new(0,460,0,285);borderFrame.Position=UDim2.new(0.5,-230,0.5,-142);borderFrame.BackgroundColor3=Color3.fromRGB(16,14,17);borderFrame.Active=true;borderFrame.Draggable=true;borderFrame.ClipsDescendants=true
 local mainStroke=st(borderFrame,12,Color3.new(1,1,1),2.2);mainStroke.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;applyRGB(mainStroke)
-
 local bgImg=Instance.new("ImageLabel",borderFrame);bgImg.Size=UDim2.new(1,0,1,0);bgImg.BackgroundTransparency=1;bgImg.Image="rbxassetid://138554956434622";bgImg.ImageTransparency=0.78;bgImg.ScaleType=Enum.ScaleType.Crop;bgImg.ZIndex=0
 pcall(function() local d=game:GetObjects(bgImg.Image)[1];if d and d:IsA("Decal") then bgImg.Image=d.Texture end end)
 
@@ -60,6 +73,7 @@ local pTitle=tx(top,UDim2.new(0,130,1,0),UDim2.new(0,12,0,0),"HOME",Color3.new(1
 local pill=tx(top,UDim2.new(0,58,0,20),UDim2.new(1,-124,0.5,-10),"• Idle",Color3.fromRGB(170,170,170),Enum.Font.GothamBold,10,2);pill.BackgroundTransparency=0;pill.BackgroundColor3=Color3.fromRGB(35,28,32);st(pill,10)
 local minB=bt(top,UDim2.new(0,24,0,24),UDim2.new(1,-58,0.5,-12),Color3.fromRGB(35,25,28),"-",Color3.new(1,1,1),Enum.Font.GothamBold,14)
 local clsB=bt(top,UDim2.new(0,24,0,24),UDim2.new(1,-30,0.5,-12),Color3.fromRGB(170,30,40),"X",Color3.new(1,1,1),Enum.Font.GothamBold,12)
+
 local function tab(nm,ord)
 	local b=bt(side,UDim2.new(1,-16,0,26),UDim2.new(0,8,0,48+ord*29),Color3.fromRGB(38,16,20),"  "..nm,Color3.fromRGB(160,150,155),Enum.Font.GothamBold,11.5,6);b.BackgroundTransparency=1;b.TextXAlignment=0
 	local p=Instance.new("ScrollingFrame",borderFrame);p.Size=UDim2.new(1,-142,1,-44);p.Position=UDim2.new(0,138,0,40);p.BackgroundTransparency=1;p.ScrollBarThickness=2;p.Visible=false;p.AutomaticCanvasSize=2;p.CanvasSize=UDim2.new(0,0,0,0);Instance.new("UIListLayout",p).Padding=UDim.new(0,7)
@@ -69,6 +83,7 @@ local function tab(nm,ord)
 end
 
 local pHome,pPlay,pPerf,pEsp,pScr,pRgb=tab("Home",0),tab("AutoPlay",1),tab("Performance",2),tab("ESP",3),tab("Scripts",4),tab("RGB / Theme",5)
+
 local function addSw(p,txt,key,cb)
 	local r=Instance.new("Frame",p);r.Size=UDim2.new(1,0,0,36);r.BackgroundColor3=Color3.fromRGB(25,20,24);st(r,8,Color3.fromRGB(55,22,28),1);table.insert(cards,{row=r,nm=key})
 	tx(r,UDim2.new(1,-60,1,0),UDim2.new(0,10,0,0),txt,Color3.fromRGB(235,235,235),Enum.Font.GothamSemibold,11.5)
@@ -76,6 +91,7 @@ local function addSw(p,txt,key,cb)
 	local kb=Instance.new("Frame",sw);kb.Size=UDim2.new(0,14,0,14);kb.Position=UDim2.new(0,3,0.5,-7);kb.BackgroundColor3=Color3.new(1,1,1);st(kb,7)
 	local s=false;sw.MouseButton1Click:Connect(function() s=not s;TS:Create(sw,TweenInfo.new(0.18),{BackgroundColor3=s and curTheme.c2 or Color3.fromRGB(45,38,42)}):Play();TS:Create(kb,TweenInfo.new(0.18),{Position=s and UDim2.new(1,-17,0.5,-7) or UDim2.new(0,3,0.5,-7)}):Play();cb(s) end)
 end
+
 local function addBtn(p,txt,bTxt,key,cb)
 	local r=Instance.new("Frame",p);r.Size=UDim2.new(1,0,0,36);r.BackgroundColor3=Color3.fromRGB(25,20,24);st(r,8,Color3.fromRGB(55,22,28),1);table.insert(cards,{row=r,nm=key})
 	tx(r,UDim2.new(1,-85,1,0),UDim2.new(0,10,0,0),txt,Color3.fromRGB(235,235,235),Enum.Font.GothamSemibold,11.5)
@@ -84,19 +100,21 @@ end
 
 local wc=Instance.new("Frame",pHome);wc.Size=UDim2.new(1,0,0,118);wc.BackgroundColor3=Color3.fromRGB(28,18,22);applyRGB(st(wc,9,Color3.new(1,1,1),1.4))
 tx(wc,UDim2.new(1,-16,0,22),UDim2.new(0,10,0,8),"Welcome, "..plr.DisplayName.."!",curTheme.acc,Enum.Font.GothamBold,14,0,true)
-local wd=tx(wc,UDim2.new(1,-20,0,78),UDim2.new(0,10,0,32),"AutoDrill V1 - New Autoplayer for Basically FNF Remix ⚙️\n• Features 100% Accuracy + Track Spam Support\n• Includes Custom Accuracy setting for stealth\n• Added Performance Tab (in testing)",Color3.fromRGB(210,205,210),Enum.Font.Gotham,11);wd.TextYAlignment=0;wd.TextWrapped=true
+local wd=tx(wc,UDim2.new(1,-20,0,78),UDim2.new(0,10,0,32),"AutoDrill V1 - New Autoplayer for Basically FNF Remix ⚙️\n• Features 100% Accuracy + Track Spam Support\n• Includes Custom Accuracy setting for stealth\n• Added Floating FPS & Opponent Note Counters",Color3.fromRGB(210,205,210),Enum.Font.Gotham,11);wd.TextYAlignment=0;wd.TextWrapped=true
 
 local socRow=Instance.new("Frame",pHome);socRow.Size=UDim2.new(1,0,0,34);socRow.BackgroundTransparency=1
-local ytBtn=bt(socRow,UDim2.new(0.5,-4,1,0),UDim2.new(0,0,0,0),Color3.fromRGB(190,25,35),"▶ YouTube",Color3.new(1,1,1),Enum.Font.GothamBold,11.5,8)
-st(ytBtn,8,Color3.fromRGB(255,95,95),1.2)
+local ytBtn=bt(socRow,UDim2.new(0.5,-4,1,0),UDim2.new(0,0,0,0),Color3.fromRGB(190,25,35),"▶ YouTube",Color3.new(1,1,1),Enum.Font.GothamBold,11.5,8);st(ytBtn,8,Color3.fromRGB(255,95,95),1.2)
 ytBtn.MouseButton1Click:Connect(function() pcall(function() setclipboard("https://youtube.com") end);ytBtn.Text="Link Copied!";task.wait(2);ytBtn.Text="▶ YouTube" end)
 
-local ttBtn=bt(socRow,UDim2.new(0.5,-4,1,0),UDim2.new(0.5,4,0,0),Color3.fromRGB(26,22,28),"♪ TikTok",Color3.new(1,1,1),Enum.Font.GothamBold,11.5,8)
-st(ttBtn,8,Color3.fromRGB(90,235,230),1.2)
+local ttBtn=bt(socRow,UDim2.new(0.5,-4,1,0),UDim2.new(0.5,4,0,0),Color3.fromRGB(26,22,28),"♪ TikTok",Color3.new(1,1,1),Enum.Font.GothamBold,11.5,8);st(ttBtn,8,Color3.fromRGB(90,235,230),1.2)
 ttBtn.MouseButton1Click:Connect(function() pcall(function() setclipboard("https://tiktok.com") end);ttBtn.Text="Link Copied!";task.wait(2);ttBtn.Text="♪ TikTok" end)
+
 local fCard=Instance.new("Frame",pPerf);fCard.Size=UDim2.new(1,0,0,52);fCard.BackgroundColor3=Color3.fromRGB(25,20,24);st(fCard,8,Color3.fromRGB(55,22,28),1);table.insert(cards,{row=fCard,nm="fps tester monitor"})
 tx(fCard,UDim2.new(1,-20,0,18),UDim2.new(0,10,0,5),"FPS Tester (Real-Time)",Color3.fromRGB(180,170,175),Enum.Font.GothamBold,11)
 local fpsLbl=tx(fCard,UDim2.new(1,-20,0,24),UDim2.new(0,10,0,23),"Calculating FPS...",Color3.fromRGB(80,255,120),Enum.Font.GothamBlack,14)
+
+addSw(pPerf,"Floating FPS Counter","floating fps counter overlay",function(s) floatFps.Visible=s end)
+addSw(pPerf,"Floating Opponent Notes","floating opponent notes counter fnf",function(s) floatOpp.Visible=s end)
 
 local origShadows,origFog,savedMats=Lighting.GlobalShadows,Lighting.FogEnd,{}
 addSw(pPerf,"FPS Booster (Anti-Lag)","fps booster anti lag",function(stBoost)
@@ -136,7 +154,6 @@ addSw(pPerf,"Ultra Potato Mode (Max FPS)","ultra potato mode max fps",function(p
 		end
 	end)
 end)
-
 local espOn,espNames,espLines,espObjs,espLabels,espDrawings=false,false,false,{},{},{}
 local function clearESP() for _,o in pairs(espObjs) do if o and o.Parent then o:Destroy() end end;espObjs={};espLabels={} end
 local function clearLines() for _,ln in pairs(espDrawings) do pcall(function() ln:Remove() end) end;espDrawings={} end
@@ -164,11 +181,34 @@ Plrs.PlayerAdded:Connect(function(p)
 end)
 Plrs.PlayerRemoving:Connect(function(p) if espDrawings[p] then pcall(function() espDrawings[p]:Remove() end);espDrawings[p]=nil end end)
 
-addBtn(pScr,"Infinite Yield V6","Execute","infinite yield v6 admin",function() pcall(function() loadstring(game:HttpGet("https://scriptblox.com"))() end) end)
-addBtn(pScr,"7yd7 Emotes + Animations FE","Execute","7yd7 emotes animations fe",function() pcall(function() loadstring(game:HttpGet("https://scriptblox.com"))() end) end)
-addBtn(pScr,"Orbit Lite - Basically FNF Remix","Execute","orbit lite basically fnf remix",function() pcall(function() loadstring(game:HttpGet("https://scriptblox.com"))() end) end)
+local function runExtScript(btn,rawUrl)
+	btn.Text="Loading..."
+	task.spawn(function()
+		local ok,err=pcall(function()
+			local src=game:HttpGet(rawUrl)
+			local fn,loadErr=loadstring(src)
+			assert(fn,loadErr or "Invalid Lua source")
+			fn()
+		end)
+		btn.Text=ok and "Executed!" or "Link Error"
+		if not ok then warn("[AutoDrill Script Error]: "..tostring(err)) end
+		task.wait(1.8)
+		if btn and btn.Parent then btn.Text="Execute" end
+	end)
+end
+
+addBtn(pScr,"Infinite Yield V6","Execute","infinite yield v6 admin",function(b)
+	runExtScript(b,"https://githubusercontent.com")
+end)
+addBtn(pScr,"7yd7 Emotes + Animations FE","Execute","7yd7 emotes animations fe",function(b)
+	runExtScript(b,"COLOQUE_AQUI_O_LINK_RAW_DO_7YD7_EMOTES")
+end)
+addBtn(pScr,"Orbit Lite - Basically FNF Remix","Execute","orbit lite basically fnf remix",function(b)
+	runExtScript(b,"COLOQUE_AQUI_O_LINK_RAW_DO_ORBIT_LITE")
+end)
+
 local function applyThemeObj(th)
-	curTheme=th;for _,g in pairs(grads) do if g and g.Parent then g.Color=makeSeq(th) end end;for _,l in pairs(accTexts) do if l and l.Parent then l.TextColor3=th.acc end end;if tabs[activeTab] then tabs[activeTab].TextColor3=th.acc end;if espOn then buildESP() end;for _,ln in pairs(espDrawings) do pcall(function() ln.Color=th.acc end) end
+	curTheme=th;rstOppBtn.TextColor3=th.acc;for _,g in pairs(grads) do if g and g.Parent then g.Color=makeSeq(th) end end;for _,l in pairs(accTexts) do if l and l.Parent then l.TextColor3=th.acc end end;if tabs[activeTab] then tabs[activeTab].TextColor3=th.acc end;if espOn then buildESP() end;for _,ln in pairs(espDrawings) do pcall(function() ln.Color=th.acc end) end
 end
 
 local cpBox=Instance.new("Frame",pRgb);cpBox.Size=UDim2.new(1,0,0,112);cpBox.BackgroundColor3=Color3.fromRGB(25,20,24);st(cpBox,8,Color3.fromRGB(55,22,28),1);table.insert(cards,{row=cpBox,nm="custom color picker rgb wheel"})
@@ -184,10 +224,7 @@ local function pickAt(pos)
 	local rx=math.clamp((pos.X-pad.AbsolutePosition.X)/pad.AbsoluteSize.X,0,1)
 	local ry=math.clamp((pos.Y-pad.AbsolutePosition.Y)/pad.AbsoluteSize.Y,0,1)
 	dot.Position=UDim2.new(rx,-7,ry,-7)
-	local val=1-(ry*0.72)
-	local cMain=Color3.fromHSV(rx,1,val)
-	local cLight=Color3.fromHSV(rx,0.55,math.min(1,val+0.2))
-	local cDark=Color3.fromHSV(rx,1,math.max(0.15,val*0.45))
+	local val=1-(ry*0.72) local cMain=Color3.fromHSV(rx,1,val) local cLight=Color3.fromHSV(rx,0.55,math.min(1,val+0.2)) local cDark=Color3.fromHSV(rx,1,math.max(0.15,val*0.45))
 	applyThemeObj({c1=cLight,c2=cMain,c3=cDark,acc=cLight})
 end
 pad.InputBegan:Connect(function(inp) if inp.UserInputType==Enum.UserInputType.MouseButton1 or inp.UserInputType==Enum.UserInputType.Touch then picking=true;borderFrame.Draggable=false;pickAt(inp.Position) end end)
@@ -195,7 +232,6 @@ game:GetService("UserInputService").InputChanged:Connect(function(inp) if pickin
 game:GetService("UserInputService").InputEnded:Connect(function(inp) if inp.UserInputType==Enum.UserInputType.MouseButton1 or inp.UserInputType==Enum.UserInputType.Touch then picking=false;borderFrame.Draggable=true end end)
 
 for name,th in pairs(themes) do addBtn(pRgb,"Preset: "..name,"Apply","rgb theme color "..string.lower(name),function() applyThemeObj(th) end) end
-
 local dRow=Instance.new("Frame",pPlay);dRow.Size=UDim2.new(1,0,0,36);dRow.BackgroundColor3=Color3.fromRGB(25,20,24);st(dRow,8,Color3.fromRGB(55,22,28),1);table.insert(cards,{row=dRow,nm="precision delay tap accuracy"})
 tx(dRow,UDim2.new(1,-105,1,0),UDim2.new(0,10,0,0),"Precision / Delay",Color3.fromRGB(235,235,235),Enum.Font.GothamSemibold,11.5)
 local mB=bt(dRow,UDim2.new(0,24,0,24),UDim2.new(1,-96,0.5,-12),Color3.fromRGB(45,25,28),"-",Color3.fromRGB(255,90,90),Enum.Font.GothamBold,14)
@@ -208,6 +244,29 @@ local function hit(idx,f,r) if busy[idx] then return end;busy[idx]=true;task.spa
 addSw(pPlay,"Auto Player (Main)","auto player",function(state)
 	on=state;pill.Text=on and "• Active" or "• Idle";pill.TextColor3=on and curTheme.acc or Color3.fromRGB(170,170,170)
 	if on then if loop then loop:Disconnect() end;loop=RS.Heartbeat:Connect(function() if not on then return end;local m=plr.PlayerGui:FindFirstChild("Main") and plr.PlayerGui.Main:FindFirstChild("MatchFrame");local pv=plr:FindFirstChild("File") and plr.File:FindFirstChild("CurrentPlayer");local ks=(m and m.Visible and pv and pv.Value) and m:FindFirstChild((pv.Value.Name=="Player2") and "KeySync2" or "KeySync1");if not (ks and ks.Visible) then return end;local win=(cfg.Tap<=0.05) and 30 or cfg.Hit;for i=1,4 do local f=ks:FindFirstChild("Arrow"..i);local r,n=f and f:FindFirstChild("Arrow"),f and f:FindFirstChild("Notes");if r and n then for _,nt in pairs(n:GetChildren()) do if nt:IsA("GuiObject") and nt.Visible and nt.Name~="Arrow" and not seen[nt] and math.abs(nt.AbsolutePosition.Y-r.AbsolutePosition.Y)<=win then seen[nt]=true;hit(i,f,r);nt.AncestryChanged:Once(function() seen[nt]=nil end) end end end end end) elseif loop then loop:Disconnect() end
+end)
+
+local matchActive=false
+local oppLoop=RS.Heartbeat:Connect(function()
+	if not floatOpp.Visible then return end
+	local m=plr.PlayerGui:FindFirstChild("Main") and plr.PlayerGui.Main:FindFirstChild("MatchFrame")
+	local pv=plr:FindFirstChild("File") and plr.File:FindFirstChild("CurrentPlayer")
+	if not (m and m.Visible and pv and pv.Value) then matchActive=false;return end
+	if not matchActive then matchActive=true;oppNotesCount=0;oppSeen={};floatOppLbl.Text="Opp Notes: 0" end
+	local oppKs=m:FindFirstChild((pv.Value.Name=="Player2") and "KeySync1" or "KeySync2")
+	if not (oppKs and oppKs.Visible) then return end
+	for i=1,4 do
+		local f=oppKs:FindFirstChild("Arrow"..i)
+		local n=f and f:FindFirstChild("Notes")
+		if n then
+			for _,nt in pairs(n:GetChildren()) do
+				if nt:IsA("GuiObject") and nt.Visible and nt.Name~="Arrow" and not oppSeen[nt] then
+					oppSeen[nt]=true;oppNotesCount=oppNotesCount+1;floatOppLbl.Text="Opp Notes: "..oppNotesCount
+					nt.AncestryChanged:Once(function() oppSeen[nt]=nil end)
+				end
+			end
+		end
+	end
 end)
 
 local frames,lastT=0,tick()
@@ -227,8 +286,11 @@ local mainLoop=RS.RenderStepped:Connect(function(dt)
 	frames=frames+1
 	if tick()-lastT>=1 then
 		local fps=frames;frames=0;lastT=tick()
+		local fpsCol=fps>=75 and Color3.fromRGB(80,255,120) or (fps>=45 and Color3.fromRGB(255,210,70) or Color3.fromRGB(255,75,75))
 		fpsLbl.Text=fps.." FPS • "..(fps>=75 and "Excellent (90Hz)" or (fps>=45 and "Stable" or "FPS Drop"))
-		fpsLbl.TextColor3=fps>=75 and Color3.fromRGB(80,255,120) or (fps>=45 and Color3.fromRGB(255,210,70) or Color3.fromRGB(255,75,75))
+		fpsLbl.TextColor3=fpsCol
+		floatFpsLbl.Text="FPS: "..fps
+		floatFpsLbl.TextColor3=fpsCol
 		if espOn and espNames and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
 			local myPos=plr.Character.HumanoidRootPart.Position
 			for p,lb in pairs(espLabels) do if p.Character and p.Character:FindFirstChild("HumanoidRootPart") and lb.Parent then lb.Text=p.DisplayName.." ["..math.floor((p.Character.HumanoidRootPart.Position-myPos).Magnitude).."m]" end end
@@ -242,4 +304,4 @@ sBox:GetPropertyChangedSignal("Text"):Connect(function() local q=string.lower(sB
 pages["Home"].Visible=true;tabs["Home"].BackgroundTransparency=0;tabs["Home"].TextColor3=curTheme.acc;pTitle.Text="HOME"
 minB.MouseButton1Click:Connect(function() borderFrame.Visible=false;miniBtn.Visible=true end)
 miniBtn.MouseButton1Click:Connect(function() miniBtn.Visible=false;borderFrame.Visible=true end)
-clsB.MouseButton1Click:Connect(function() on=false;clearESP();clearLines();if loop then loop:Disconnect() end;mainLoop:Disconnect();gui:Destroy() end)
+clsB.MouseButton1Click:Connect(function() on=false;clearESP();clearLines();if loop then loop:Disconnect() end;oppLoop:Disconnect();mainLoop:Disconnect();gui:Destroy() end)
