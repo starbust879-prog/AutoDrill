@@ -198,13 +198,13 @@ local function runExtScript(btn,rawUrl)
 end
 
 addBtn(pScr,"Infinite Yield V6","Execute","infinite yield v6 admin",function(b)
-	runExtScript(b,"https://githubusercontent.com")
+	runExtScript(b,"https://scriptblox.com/raw/Universal-Script-Infinite-Yield-238263")
 end)
 addBtn(pScr,"7yd7 Emotes + Animations FE","Execute","7yd7 emotes animations fe",function(b)
-	runExtScript(b,"COLOQUE_AQUI_O_LINK_RAW_DO_7YD7_EMOTES")
+	runExtScript(b,"https://scriptblox.com/raw/Universal-Script-7yd7-I-Emote-Script-48024")
 end)
 addBtn(pScr,"Orbit Lite - Basically FNF Remix","Execute","orbit lite basically fnf remix",function(b)
-	runExtScript(b,"COLOQUE_AQUI_O_LINK_RAW_DO_ORBIT_LITE")
+	runExtScript(b,"https://scriptblox.com/raw/Basically-FNF:-Remix-AutoPlayer-Lite-9989")
 end)
 
 local function applyThemeObj(th)
